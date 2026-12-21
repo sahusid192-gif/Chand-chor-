@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<title>Chand Chor</title>
+<meta name="claude:search" content="Chand Chor is a one-tap arcade game. A little thief spaceship orbits a glowing moon on three rings, hops between rings to grab stars and dodge spinning rocks. It looks like a neon orbit dodger with a Hinglish interface and works on phone and desktop.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#120b2e;--ink:#fff4d6;--star:#ffd23f;--rock:#ff5d73;--ship:#3df2c4;--ring:#3a2f7a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+canvas{display:block;width:100%;height:100%}
+</style>
+  <link rel="manifest" href="manifest.webmanifest">\n  <meta name="theme-color" content="#120b2e">\n</head>
+<body>
+<canvas id="c" aria-label="Chand Chor game"></canvas>
+<script>
+const cv=document.getElementById('c'),g=cv.getContext('2d');
+let W,H,D,cx,cy,R=[];
+function fit(){D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*D;cv.height=H*D;g.setTransform(D,0,0,D,0,0);cx=W/2;cy=H/2+10;const m=Math.min(W,H*0.92);R=[m*.2,m*.33,m*.46]}
+addEventListener('resize',fit);fit();
+let best=0;try{best=+localStorage.getItem('chandchor-best')||0}catch(e){}
+let st='start',t=0,score=0,lives=3,ring=1,rr=R[1],ang=0,inv=0,combo=0,ents=[],parts=[],spawn=0,shake=0,float=[];
+const stars=Array.from({length:70},()=>({x:Math.random(),y:Math.random(),s:Math.random()*1.6+.4}));
+function reset(){st='play';t=0;score=0;lives=3;ring=1;rr=R[1];ang=0;inv=0;combo=0;ents=[];parts=[];spawn=0;float=[]}
+function move(d){if(st!=='play')return;ring=Math.max(0,Math.min(2,ring+d))}
+function pt(e){return[cx+Math.cos(e.a)*R[e.ring],cy+Math.sin(e.a)*R[e.ring]]}
+function burst(x,y,c,n){for(let i=0;i<n;i++){const a=Math.random()*6.28,v=40+Math.random()*120;parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:.6,c})}}
+function add(){
+  const type=Math.random()<.42?'star':'rock';
+  let r=Math.floor(Math.random()*3),a=Math.random()*6.28;
+  for(let k=0;k<12;k++){const d=Math.abs(((a-ang+9.42)%6.28)-3.14);if(r!==ring||d>1.4)break;a=Math.random()*6.28}
+  const w=(Math.random()<.5?-1:1)*(.35+Math.random()*.8);
+  ents.push({type,ring:r,a,w,life:type==='star'?9:11,age:0});
+}
+function hit(){
+  if(inv>0)return;lives--;combo=0;inv=1.4;shake=.35;const[x,y]=[cx+Math.cos(ang)*rr,cy+Math.sin(ang)*rr];burst(x,y,'#ff5d73',22);
+  if(lives<=0){st='over';lockUntil=performance.now()+700;if(score>best){best=score;try{localStorage.setItem('chandchor-best',best)}catch(e){}}}
+}
+function update(dt){
+  t+=dt;const sp=Math.min(1.5+t*.035,3.2);ang+=sp*dt;rr+=(R[ring]-rr)*Math.min(1,dt*14);
+  inv=Math.max(0,inv-dt);shake=Math.max(0,shake-dt);
+  spawn-=dt;if(spawn<=0){add();spawn=Math.max(.35,1.05-t*.01)}
+  const px=cx+Math.cos(ang)*rr,py=cy+Math.sin(ang)*rr;
+  for(const e of ents){e.a+=e.w*dt;e.age+=dt}
+  ents=ents.filter(e=>{
+    if(e.age>e.life)return false;
+    const[x,y]=pt(e),d=Math.hypot(x-px,y-py);
+    if(d<(e.type==='star'?20:19)){
+      if(e.type==='star'){combo++;const p=10*Math.min(combo,8);score+=p;burst(x,y,'#ffd23f',14);float.push({x,y,t:.8,s:'+'+p})}
+      else hit();
+      return false;
+    }
+    return true;
+  });
+  parts.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt});parts=parts.filter(p=>p.l>0);
+  float.forEach(f=>{f.y-=30*dt;f.t-=dt});float=float.filter(f=>f.t>0);
+}
+function draw(){
+  g.clearRect(0,0,W,H);g.fillStyle='#120b2e';g.fillRect(0,0,W,H);
+  g.save();if(shake>0)g.translate((Math.random()-.5)*10,(Math.random()-.5)*10);
+  for(const s of stars){g.globalAlpha=.3+.4*Math.abs(Math.sin(performance.now()/900+s.x*20));g.fillStyle='#fff';g.fillRect(s.x*W,s.y*H,s.s,s.s)}
+  g.globalAlpha=1;
+  const gr=g.createRadialGradient(cx,cy,4,cx,cy,R[0]*.9);gr.addColorStop(0,'#fff4d6');gr.addColorStop(1,'#d9a441');
+  g.fillStyle=gr;g.beginPath();g.arc(cx,cy,R[0]*.55,0,6.28);g.fill();
+  g.fillStyle='rgba(120,80,20,.25)';[[-.15,-.1,.12],[.18,.1,.09],[-.05,.22,.07]].forEach(c=>{g.beginPath();g.arc(cx+c[0]*R[0],cy+c[1]*R[0],c[2]*R[0],0,6.28);g.fill()});
+  g.strokeStyle='#3a2f7a';g.lineWidth=2;g.setLineDash([6,8]);R.forEach((r,i)=>{g.globalAlpha=i===ring?1:.6;g.beginPath();g.arc(cx,cy,r,0,6.28);g.stroke()});g.setLineDash([]);g.globalAlpha=1;
+  for(const e of ents){
+    const[x,y]=pt(e),f=Math.min(1,(e.life-e.age)/1.2,e.age/.3);g.globalAlpha=Math.max(0,f);
+    if(e.type==='star'){g.fillStyle='#ffd23f';g.shadowColor='#ffd23f';g.shadowBlur=14;g.beginPath();for(let i=0;i<10;i++){const rad=i%2?6:15,a=-1.57+i*.628+e.age*1.5;g.lineTo(x+Math.cos(a)*rad,y+Math.sin(a)*rad)}g.closePath();g.fill()}
+    else{g.fillStyle='#ff5d73';g.shadowColor='#ff5d73';g.shadowBlur=10;g.beginPath();for(let i=0;i<7;i++){const rad=i%2?11:17,a=i*.898+e.age*2.2;g.lineTo(x+Math.cos(a)*rad,y+Math.sin(a)*rad)}g.closePath();g.fill()}
+    g.shadowBlur=0;g.globalAlpha=1;
+  }
+  if(st!=='over'&&(st==='play'||st==='start')){
+    const x=cx+Math.cos(ang)*rr,y=cy+Math.sin(ang)*rr;
+    if(inv<=0||Math.floor(inv*12)%2){g.save();g.translate(x,y);g.rotate(ang+1.57);g.fillStyle='#3df2c4';g.shadowColor='#3df2c4';g.shadowBlur=16;g.beginPath();g.moveTo(0,-15);g.lineTo(11,12);g.lineTo(0,6);g.lineTo(-11,12);g.closePath();g.fill();g.restore()}
+  }
+  for(const p of parts){g.globalAlpha=Math.max(0,p.l/.6);g.fillStyle=p.c;g.fillRect(p.x,p.y,3,3)}g.globalAlpha=1;
+  g.restore();
+  g.textAlign='center';g.fillStyle='#fff4d6';
+  for(const f of float){g.globalAlpha=Math.min(1,f.t*2);g.font='bold 16px Trebuchet MS,sans-serif';g.fillText(f.s,f.x,f.y)}g.globalAlpha=1;
+  const top=Math.max(32,H*.06);
+  g.font='bold 28px Trebuchet MS,sans-serif';g.textAlign='left';g.fillText(score,18,top);
+  g.font='14px Trebuchet MS,sans-serif';g.fillStyle='#b9aee8';g.fillText('Best '+best,18,top+20);
+  g.textAlign='right';g.font='22px sans-serif';g.fillText('❤'.repeat(Math.max(0,lives)),W-18,top);
+  if(combo>1&&st==='play'){g.textAlign='center';g.fillStyle='#ffd23f';g.font='bold 16px Trebuchet MS,sans-serif';g.fillText('Combo x'+Math.min(combo,8),cx,top)}
+  if(st!=='play'){
+    g.fillStyle='rgba(18,11,46,.78)';g.fillRect(0,0,W,H);g.textAlign='center';g.fillStyle='#ffd23f';
+    g.font='bold '+Math.min(54,W/8)+'px Trebuchet MS,sans-serif';g.fillText(st==='start'?'Chand Chor':'Pakde gaye!',cx,cy-70);
+    g.fillStyle='#fff4d6';g.font='18px Trebuchet MS,sans-serif';
+    const L=st==='start'?['Chand ke taare churao, laal patthron se bacho.','Screen ka left side = andar ki ring,','right side = bahar ki ring.','(Keyboard: ← / → ya A / D)']:['Score: '+score+(score>=best&&score>0?'  (naya record!)':''),'Best: '+best];
+    L.forEach((s,i)=>g.fillText(s,cx,cy-25+i*26));
+    g.fillStyle='#3df2c4';g.font='bold 22px Trebuchet MS,sans-serif';g.fillText(st==='start'?'Tap karke shuru karo':'Tap karke dobara khelo',cx,cy+100);
+  }
+}
+let last=performance.now();
+function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;if(st==='play')update(dt);draw();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+let lockUntil=0;
+function press(x){
+  if(st!=='play'){if(performance.now()<lockUntil)return;reset();return}
+  move(x<W/2?-1:1);
+}
+cv.addEventListener('pointerdown',e=>{e.preventDefault();press(e.clientX)});
+addEventListener('keydown',e=>{
+  const k=e.key;
+  if(['ArrowLeft','a','A'].includes(k)){st==='play'?move(-1):press(0)}
+  else if(['ArrowRight','d','D'].includes(k)){st==='play'?move(1):press(W)}
+  else if(k===' '||k==='Enter'){if(st!=='play')press(0)}
+});
+</script>
+  <script>if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {})); }</script>\n</body>
+</html>
