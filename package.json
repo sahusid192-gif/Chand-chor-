@@ -1,0 +1,17 @@
+{
+  "name": "chand-chor",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Chand Chor - a neon orbit arcade game",
+  "scripts": {
+    "sync:android": "cap sync android",
+    "open:android": "cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.0.0",
+    "@capacitor/core": "^8.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.0.0"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "appId": "com.chandchor.game",
+  "appName": "Chand Chor",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
